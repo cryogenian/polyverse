@@ -1,10 +1,22 @@
 # Polyverse
 
-A polyglot experimental platform for distributed economic simulation.
+Polyverse is an experimental platform for distributed economic simulation. The current demo runs a **Kotlin/Spring Boot service** and **Go workers** that advance independently simulated worlds.
+
+## What runs today
+
+| Component | What to look at |
+|---|---|
+| [World service](services/world-kotlin-spring/) | Kotlin, Spring Boot and PostgreSQL. Owns world state, assigns tick jobs with expiring leases and commits tick results. |
+| [Tick worker](services/tick-worker-go/worker.go) | Go. Claims work over HTTP, renews its lease during processing and retries result submission. [Unit tests](services/tick-worker-go/worker_test.go) cover retries and lease renewal. |
+| [Integration test](scripts/test-world-ticks.ps1) | Exercises competing workers, lease expiry and reassignment, duplicate results and persistence after container recreation. |
+
+The demo starts two worlds that advance at different rates. Each worker calculates grain production from a snapshot supplied by the world service. The service owns the database, so workers can be replaced without moving persistent state.
+
+See [local development](docs/local-development.md) for Docker Compose setup, a two-worker demo and the commands to run the integration test.
 
 ## Purpose
 
-Polyverse explores distributed system architectures, programming languages, and infrastructure through a shared problem domain. Independently simulated worlds produce resources on their own ticks and trade through a common market.
+Polyverse explores distributed system architectures, programming languages, and infrastructure through a shared problem domain. Independently simulated worlds produce resources on their own ticks. A shared market will let them trade.
 
 **The architecture is the experiment.**
 
@@ -18,18 +30,16 @@ Polyverse explores distributed system architectures, programming languages, and 
 - Behavioral equivalence across programming languages.
 - Performance and implementation complexity.
 
-## Architecture
+## Planned Architecture
 
-The architecture is organized around independently deployable components.
+World services and tick workers are implemented. The other planned components are:
 
 - **Orchestrator** manages container lifecycles and infrastructure.
-- **World** owns the persistent state and simulation rules of each world.
 - **Exchange** runs the shared market and settles trades between participants.
-- **Workers** drive the execution of simulation ticks.
 - **Agents** participate autonomously through the player API.
 - **Clients** provide interfaces for players and operators.
 
-Components may have multiple implementations using different languages, frameworks, and architectural approaches. Shared contracts and repeatable scenarios let us compare their behavior under the same conditions.
+The initial plan uses Go for orchestration and agents, and Rust for the exchange. Components may have multiple implementations. Shared contracts and repeatable scenarios let us compare their behavior under the same conditions.
 
 ## Development Principles
 
@@ -38,12 +48,6 @@ Components may have multiple implementations using different languages, framewor
 - Use the minimum infrastructure each experiment requires.
 - Make behavior observable and reproducible.
 - Let practical requirements drive the architecture.
-
-## Implementation
-
-The [Kotlin and Spring Boot world service](services/world-kotlin-spring/) owns state in PostgreSQL. The [Go tick worker](services/tick-worker-go/) calculates grain production from world snapshots received over HTTP. The initial implementation plan uses Go for orchestration and agents, and Rust for the exchange.
-
-See [local development](docs/local-development.md) for setup and verification.
 
 ## License
 
