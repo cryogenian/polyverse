@@ -23,11 +23,11 @@ import org.springframework.web.server.ResponseStatusException
 @RestController
 class WorldController(private val store: WorldStore) {
   @GetMapping("/worlds/{id}")
-  fun getWorld(@PathVariable id: UUID): WorldView = store.getWorld(worldId = id)
+  fun getWorld(@PathVariable id: UUID): WorldView = store.getWorld(worldId = WorldId(id))
 
   @PostMapping("/worlds/{id}/farms")
   @ResponseStatus(HttpStatus.CREATED)
-  fun buildFarm(@PathVariable id: UUID): Farm = store.buildFarm(worldId = id)
+  fun buildFarm(@PathVariable id: UUID): Farm = store.buildFarm(worldId = WorldId(id))
 
   @PostMapping("/internal/tick-jobs/claim")
   suspend fun claim(@RequestParam(defaultValue = "0") waitMs: Long): ResponseEntity<TickLease> {
@@ -49,7 +49,7 @@ class WorldController(private val store: WorldStore) {
 
   @PostMapping("/internal/tick-jobs/{id}/heartbeat")
   fun heartbeat(@PathVariable id: UUID, @RequestHeader("X-Lease-Token") token: UUID): LeaseRenewal =
-      store.heartbeat(lease = TickLeaseKey(jobId = id, token = token))
+      store.heartbeat(lease = TickLeaseKey(jobId = TickJobId(id), token = LeaseToken(token)))
 
   @PutMapping("/internal/tick-jobs/{id}/result")
   fun complete(
@@ -65,8 +65,8 @@ class WorldController(private val store: WorldStore) {
       )
     }
     return store.complete(
-        lease = TickLeaseKey(jobId = id, token = token),
-        grainProduced = grainProduced,
+        lease = TickLeaseKey(jobId = TickJobId(id), token = LeaseToken(token)),
+        grainProduced = GrainAmount(grainProduced),
     )
   }
 

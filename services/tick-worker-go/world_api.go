@@ -32,14 +32,6 @@ type apiError struct {
 
 func (e apiError) Error() string { return fmt.Sprintf("world API returned HTTP %d", e.status) }
 
-func retryable(err error) bool {
-	if errors.Is(err, errLeaseLost) {
-		return false
-	}
-	var response apiError
-	return !errors.As(err, &response) || response.status >= 500 || response.status == http.StatusTooManyRequests
-}
-
 func (api worldAPI) claim(ctx context.Context) (*tickJob, error) {
 	var job tickJob
 	status, err := api.request(ctx, http.MethodPost, "/claim?waitMs=15000", "", nil, &job)

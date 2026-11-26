@@ -51,7 +51,8 @@ try {
     Invoke-Compose exec -T postgres psql -U postgres -d world -v ON_ERROR_STOP=1 -c `
         "UPDATE worlds SET next_tick_at = CASE WHEN id = '$firstWorld' THEN now() ELSE now() + interval '1 hour' END;"
 
-    $null = Invoke-RestMethod "$baseUrl/worlds/$firstWorld/farms" -Method Post
+    $farm = Invoke-RestMethod "$baseUrl/worlds/$firstWorld/farms" -Method Post
+    Assert-That ($farm.id -is [string] -and $farm.grainPerTick -eq 5) 'Expected the existing farm JSON format'
     $claims = 1..2 | ForEach-Object {
         Start-ThreadJob -ArgumentList "$baseUrl/internal/tick-jobs/claim" -ScriptBlock {
             param($claimUrl)
@@ -81,8 +82,16 @@ try {
     $secondJob = Invoke-RestMethod "$baseUrl/internal/tick-jobs/claim?waitMs=10000" -Method Post -TimeoutSec 15
     Assert-That ($secondJob.id -eq $firstJob.id -and $secondJob.leaseToken -ne $firstJob.leaseToken) 'Expired job was not reassigned'
     Assert-That ($secondJob.farmRates.Count -eq 1 -and $secondJob.farmRates[0] -eq 5) 'Reassigned job changed its snapshot'
+    Assert-That ((Send-Result $secondJob -1).StatusCode -eq 400) 'A negative grain amount was accepted'
+    $missingGrain = Invoke-WebRequest "$baseUrl/internal/tick-jobs/$($secondJob.id)/result" -Method Put `
+        -Headers @{ 'X-Lease-Token' = $secondJob.leaseToken } -ContentType 'application/json' `
+        -Body '{}' -SkipHttpErrorCheck -TimeoutSec 5
+    Assert-That ($missingGrain.StatusCode -eq 400) 'A result with no grain amount was accepted'
     Assert-That ((Send-Result $firstJob 5).StatusCode -eq 409) 'Expired token could submit a result'
-    Assert-That ((Send-Result $secondJob 5).StatusCode -eq 200) 'Current token could not submit a result'
+    $accepted = Send-Result $secondJob 5
+    Assert-That ($accepted.StatusCode -eq 200) 'Current token could not submit a result'
+    $result = $accepted.Content | ConvertFrom-Json
+    Assert-That ($result.worldId -eq $firstWorld -and $result.tickNumber -eq 1 -and $result.grainProduced -eq 5) 'Expected the existing tick result JSON format'
     Assert-That ((Send-Result $secondJob 5).StatusCode -eq 200) 'Retry could not confirm the saved result'
     Assert-That ((Send-Result $secondJob 10).StatusCode -eq 409) 'Retry with a changed result was accepted'
     $state = Invoke-RestMethod "$baseUrl/worlds/$firstWorld"

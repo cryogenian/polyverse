@@ -43,11 +43,11 @@ func TestProcessRetriesSameResult(t *testing.T) {
 	}))
 	defer server.Close()
 
-	api := worldAPI{baseURL: server.URL, client: server.Client()}
+	w := worker{api: worldAPI{baseURL: server.URL, client: server.Client()}}
 	job := tickJob{ID: "job-id", LeaseToken: "lease-token", FarmRates: []int{5, 5}, LeaseDurationMs: 10000}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	if err := api.process(ctx, job); err != nil {
+	if err := w.process(ctx, job); err != nil {
 		t.Fatal(err)
 	}
 	close(requests)
@@ -85,11 +85,11 @@ func TestProcessRenewsLeaseWhileSubmitting(t *testing.T) {
 	}))
 	defer server.Close()
 
-	api := worldAPI{baseURL: server.URL, client: server.Client()}
+	w := worker{api: worldAPI{baseURL: server.URL, client: server.Client()}}
 	job := tickJob{ID: "job-id", LeaseToken: "lease-token", FarmRates: []int{5}, LeaseDurationMs: 2000}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	if err := api.process(ctx, job); err != nil {
+	if err := w.process(ctx, job); err != nil {
 		t.Fatal(err)
 	}
 }
