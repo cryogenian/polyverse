@@ -1,6 +1,15 @@
 spring:
   application:
     name: polyverse-world
+  threads:
+    virtual:
+      enabled: true
+  mvc:
+    async:
+      request-timeout: 20s
+
+polyverse:
+  tick-lease-ms: 10000
 
 management:
   endpoints:

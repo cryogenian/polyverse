@@ -41,7 +41,7 @@ Components may have multiple implementations using different languages, framewor
 
 ## Implementation
 
-The current baseline includes the [Kotlin and Spring Boot world service](services/world-kotlin-spring/) and PostgreSQL. The initial implementation plan uses Go for orchestration, workers, and agents, and Rust for the exchange.
+The [Kotlin and Spring Boot world service](services/world-kotlin-spring/) owns state in PostgreSQL. The [Go tick worker](services/tick-worker-go/) calculates grain production from world snapshots received over HTTP. The initial implementation plan uses Go for orchestration and agents, and Rust for the exchange.
 
 See [local development](docs/local-development.md) for setup and verification.
 
