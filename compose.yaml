@@ -1,0 +1,43 @@
+name: polyverse
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env}
+      WORLD_DB_PASSWORD: ${WORLD_DB_PASSWORD:?Set WORLD_DB_PASSWORD}
+      ECONOMY_DB_PASSWORD: ${ECONOMY_DB_PASSWORD:?Set ECONOMY_DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/01-create-databases.sh:/docker-entrypoint-initdb.d/01-create-databases.sh:ro
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+
+  world:
+    image: polyverse/world:dev
+    build:
+      context: ./services/world-kotlin-spring
+      labels:
+        io.polyverse.role: world
+        org.opencontainers.image.revision: ${IMAGE_REVISION:-unknown}
+    labels:
+      io.polyverse.deployment: ${POLYVERSE_DEPLOYMENT:-dev}
+      io.polyverse.role: world
+      io.polyverse.instance: world-001
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/world
+      SPRING_DATASOURCE_USERNAME: world
+      SPRING_DATASOURCE_PASSWORD: ${WORLD_DB_PASSWORD:?Set WORLD_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${WORLD_PORT:-8080}:8080"
+
+volumes:
+  postgres-data:

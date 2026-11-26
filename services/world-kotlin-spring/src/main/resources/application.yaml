@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: polyverse-world
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
